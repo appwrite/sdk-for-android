@@ -10,7 +10,7 @@ val client = Client(context)
 val account = Account(client)
 
 val result = account.createSession(
-    userId = "<USER_ID>", 
+    tokenId = "<TOKEN_ID>", 
     secret = "<SECRET>", 
 )
 ```

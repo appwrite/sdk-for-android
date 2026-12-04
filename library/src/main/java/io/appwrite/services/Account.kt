@@ -1945,25 +1945,25 @@ class Account(client: Client) : Service(client) {
     }
 
     /**
-     * Use this endpoint to complete the user password recovery process using the 6-digit code that was emailed by [createRecoveryOTP](https://appwrite.io/docs/references/cloud/client-web/account#createRecoveryOTP). Pass the **userId** of the user along with the **secret** code from the email and the new **password** to set. If confirmed, this route will return a 200 status code, the code is consumed and the user's password is updated.
+     * Use this endpoint to complete the user password recovery process using the 6-digit code that was emailed by [createRecoveryOTP](https://appwrite.io/docs/references/cloud/client-web/account#createRecoveryOTP). Pass the token's `$id` that createRecoveryOTP returned as **tokenId**, along with the **secret** code from the email and the new **password** to set. If confirmed, this route will return a 200 status code, the code is consumed and the user's password is updated.
      *
      * The new password must satisfy the project's enabled password policies, including custom deny lists. Dictionary entries match the entire password case-sensitively; personal-data terms match substrings case-insensitively. Personal-data validation runs after token verification against the recovered user's ID, name, email, and phone, closing the previous recovery gap for profile-based checks. A rejected password leaves the existing credentials unchanged and the recovery token usable.
      *
      *
-     * @param userId User ID.
+     * @param tokenId Token ID: the `$id` of the token createRecoveryOTP returned.
      * @param secret Valid recovery OTP code.
      * @param password New user password. Must be between 8 and 256 chars.
      * @return [io.appwrite.models.Token]
      */
     @Throws(AppwriteException::class)
     suspend fun updateRecoveryOTP(
-        userId: String,
+        tokenId: String,
         secret: String,
         password: String,
     ): io.appwrite.models.Token {
         val apiPath = "/account/recovery/otp"
         val apiParams = mutableMapOf<String, Any?>(
-            "userId" to userId,
+            "tokenId" to tokenId,
             "secret" to secret,
             "password" to password,
         )
@@ -2219,7 +2219,7 @@ class Account(client: Client) : Service(client) {
     }
 
     /**
-     * Use this endpoint to create a session from token. Provide the **userId** and **secret** parameters from the successful response of authentication flows initiated by token creation. For example, magic URL and phone login.
+     * Use this endpoint to create a session from token. Provide the **userId** and **secret** parameters from the successful response of authentication flows initiated by token creation. For example, magic URL and phone login. The **userId** can be the account's ID, or the `$id` of the token a token creation method returned. A secret only works with its own token, or with the account's ID.
      *
      * @param userId User ID. Choose a custom ID or generate a random ID with `ID.unique()`. Valid chars are a-z, A-Z, 0-9, period, hyphen, and underscore. Can't start with a special char. Max length is 36 chars.
      * @param secret Valid verification token.
@@ -2339,7 +2339,7 @@ class Account(client: Client) : Service(client) {
     }
 
     /**
-     * Use this endpoint to create a session from token. Provide the **userId** and **secret** parameters from the successful response of authentication flows initiated by token creation. For example, magic URL and phone login.
+     * Use this endpoint to create a session from token. Provide the **userId** and **secret** parameters from the successful response of authentication flows initiated by token creation. For example, magic URL and phone login. The **userId** can be the account's ID, or the `$id` of the token a token creation method returned. A secret only works with its own token, or with the account's ID.
      *
      * @param userId User ID. Choose a custom ID or generate a random ID with `ID.unique()`. Valid chars are a-z, A-Z, 0-9, period, hyphen, and underscore. Can't start with a special char. Max length is 36 chars.
      * @param secret Valid verification token.
@@ -2379,20 +2379,20 @@ class Account(client: Client) : Service(client) {
     }
 
     /**
-     * Use this endpoint to create a session from token. Provide the **userId** and **secret** parameters from the successful response of authentication flows initiated by token creation. For example, magic URL and phone login.
+     * Use this endpoint to create a session from token. Provide the **tokenId** and **secret** parameters from authentication flows initiated by token creation: the token's `$id` from email and phone token creation, or the `tokenId` and `secret` query parameters a magic URL or OAuth2 token redirect adds. A secret only works with its own token. **tokenId** replaces the earlier **userId** parameter, which the API still accepts in its place.
      *
-     * @param userId User ID. Choose a custom ID or generate a random ID with `ID.unique()`. Valid chars are a-z, A-Z, 0-9, period, hyphen, and underscore. Can't start with a special char. Max length is 36 chars.
+     * @param tokenId Token ID: the `$id` of the token a token creation method returned, or the `tokenId` query parameter of a magic URL or OAuth2 token redirect.
      * @param secret Secret of a token generated by login methods. For example, the `createMagicURLToken` or `createPhoneToken` methods.
      * @return [io.appwrite.models.Session]
      */
     @Throws(AppwriteException::class)
     suspend fun createSession(
-        userId: String,
+        tokenId: String,
         secret: String,
     ): io.appwrite.models.Session {
         val apiPath = "/account/sessions/token"
         val apiParams = mutableMapOf<String, Any?>(
-            "userId" to userId,
+            "tokenId" to tokenId,
             "secret" to secret,
         )
         val apiHeaders = mutableMapOf<String, String>(
@@ -2681,12 +2681,12 @@ class Account(client: Client) : Service(client) {
     }
 
     /**
-     * Sends the user an email with a secret key for creating a session. If the email address has never been used, a **new account is created** using the provided `userId`. Otherwise, if the email address is already attached to an account, the **user ID is ignored**. Then, the user will receive an email with the one-time password. Use the returned user ID and secret and submit a request to the [POST /v1/account/sessions/token](https://appwrite.io/docs/references/cloud/client-web/account#createSession) endpoint to complete the login process. The secret sent to the user's email is valid for 15 minutes.
+     * Sends the user an email with a secret key for creating a session. If the email address has never been used, a **new account is created** using the provided `userId`. Otherwise, the existing account keeps its own ID, and the response doesn't reveal whether the address has an account. Then, the user will receive an email with the one-time password. Pass the returned token's `$id` as **tokenId**, with the secret, in a request to the [POST /v1/account/sessions/token](https://appwrite.io/docs/references/cloud/client-web/account#createSession) endpoint to complete the login process. The secret sent to the user's email is valid for 15 minutes.
      *
      * A user is limited to 10 active sessions at a time by default. [Learn more about session limits](https://appwrite.io/docs/authentication-security#limits).
      *
      *
-     * @param userId User ID. Choose a custom ID or generate a random ID with `ID.unique()`. Valid chars are a-z, A-Z, 0-9, period, hyphen, and underscore. Can't start with a special char. Max length is 36 chars. If the email address has never been used, a new account is created using the provided userId. Otherwise, if the email address is already attached to an account, the user ID is ignored.
+     * @param userId ID for a new account: if the email address has never been used, a new account is created with this ID. Choose a custom ID or generate a random ID with `ID.unique()`. Valid chars are a-z, A-Z, 0-9, period, hyphen, and underscore. Can't start with a special char. Max length is 36 chars. If the address already has an account, it keeps its own ID. Either way, pass the returned token's `$id` as tokenId to createSession.
      * @param email User email.
      * @param phrase Toggle for security phrase. If enabled, email will be send with a randomly generated phrase and the phrase will also be included in the response. Confirming phrases match increases the security of your authentication flow.
      * @return [io.appwrite.models.Token]
@@ -2724,12 +2724,12 @@ class Account(client: Client) : Service(client) {
     }
 
     /**
-     * Sends the user an email with a secret key for creating a session. If the provided user ID has not been registered, a new user will be created. When the user clicks the link in the email, the user is redirected back to the URL you provided with the secret key and userId values attached to the URL query string. Use the query string parameters to submit a request to the [POST /v1/account/sessions/token](https://appwrite.io/docs/references/cloud/client-web/account#createSession) endpoint to complete the login process. The link sent to the user's email address is valid for 1 hour.
+     * Sends the user an email with a secret key for creating a session. If the email address has never been used, a new user is created with the provided `userId`. Otherwise, the existing account keeps its own ID, and the response doesn't reveal whether the address has an account. When the user clicks the link in the email, the user is redirected back to the URL you provided with the `tokenId` and `secret` values attached to the URL query string. Pass them as **tokenId** and **secret** to submit a request to the [POST /v1/account/sessions/token](https://appwrite.io/docs/references/cloud/client-web/account#createSession) endpoint to complete the login process. The link sent to the user's email address is valid for 1 hour.
      *
      * A user is limited to 10 active sessions at a time by default. [Learn more about session limits](https://appwrite.io/docs/authentication-security#limits).
      *
      *
-     * @param userId Unique Id. Choose a custom ID or generate a random ID with `ID.unique()`. Valid chars are a-z, A-Z, 0-9, period, hyphen, and underscore. Can't start with a special char. Max length is 36 chars. If the email address has never been used, a new account is created using the provided userId. Otherwise, if the email address is already attached to an account, the user ID is ignored.
+     * @param userId ID for a new account: if the email address has never been used, a new account is created with this ID. Choose a custom ID or generate a random ID with `ID.unique()`. Valid chars are a-z, A-Z, 0-9, period, hyphen, and underscore. Can't start with a special char. Max length is 36 chars. If the address already has an account, it keeps its own ID. The link sent to the user carries tokenId and secret for createSession.
      * @param email User email.
      * @param url URL to redirect the user back to your app from the magic URL login. Only URLs from hostnames in your project platform list are allowed. This requirement helps to prevent an [open redirect](https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html) attack against your project API.
      * @param phrase Toggle for security phrase. If enabled, email will be send with a randomly generated phrase and the phrase will also be included in the response. Confirming phrases match increases the security of your authentication flow.
@@ -2772,7 +2772,7 @@ class Account(client: Client) : Service(client) {
     /**
      * Allow the user to login to their account using the OAuth2 provider of their choice. Each OAuth2 provider should be enabled from the Appwrite console first. Use the success and failure arguments to provide a redirect URL's back to your app when login is completed.
      *
-     * If authentication succeeds, `userId` and `secret` of a token will be appended to the success URL as query parameters. These can be used to create a new session using the [Create session](https://appwrite.io/docs/references/cloud/client-web/account#createSession) endpoint.
+     * If authentication succeeds, the `tokenId` and `secret` of a token will be appended to the success URL as query parameters. Pass them as **tokenId** and **secret** to the [Create session](https://appwrite.io/docs/references/cloud/client-web/account#createSession) endpoint to create a new session.
      *
      * If there is already an active session, the OAuth2 identity is attached to the logged-in account and that session stays active until the token is exchanged for a new one.
      *
@@ -2915,11 +2915,11 @@ class Account(client: Client) : Service(client) {
     }
 
     /**
-     * Sends the user an SMS with a secret key for creating a session. If the provided user ID has not be registered, a new user will be created. Use the returned user ID and secret and submit a request to the [POST /v1/account/sessions/token](https://appwrite.io/docs/references/cloud/client-web/account#createSession) endpoint to complete the login process. The secret sent to the user's phone is valid for 15 minutes.
+     * Sends the user an SMS with a secret key for creating a session. If the phone number has never been used, a new user is created with the provided `userId`. Otherwise, the existing account keeps its own ID, and the response doesn't reveal whether the number has an account. Pass the returned token's `$id` as **tokenId**, with the secret, in a request to the [POST /v1/account/sessions/token](https://appwrite.io/docs/references/cloud/client-web/account#createSession) endpoint to complete the login process. The secret sent to the user's phone is valid for 15 minutes.
      *
      * A user is limited to 10 active sessions at a time by default. [Learn more about session limits](https://appwrite.io/docs/authentication-security#limits).
      *
-     * @param userId Unique Id. Choose a custom ID or generate a random ID with `ID.unique()`. Valid chars are a-z, A-Z, 0-9, period, hyphen, and underscore. Can't start with a special char. Max length is 36 chars. If the phone number has never been used, a new account is created using the provided userId. Otherwise, if the phone number is already attached to an account, the user ID is ignored.
+     * @param userId ID for a new account: if the phone number has never been used, a new account is created with this ID. Choose a custom ID or generate a random ID with `ID.unique()`. Valid chars are a-z, A-Z, 0-9, period, hyphen, and underscore. Can't start with a special char. Max length is 36 chars. If the number already has an account, it keeps its own ID. Either way, pass the returned token's `$id` as tokenId to createSession.
      * @param phone Phone number. Format this number with a leading '+' and a country code, e.g., +16175551212.
      * @return [io.appwrite.models.Token]
      */
