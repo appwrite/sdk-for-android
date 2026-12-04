@@ -14,7 +14,7 @@ Account account = new Account(client);
 
 try {
     account.createSession(
-        "<USER_ID>", // userId
+        "<TOKEN_ID>", // tokenId
         "<SECRET>", // secret
         new CoroutineCallback<>((result, error) -> {
             if (error != null) {
