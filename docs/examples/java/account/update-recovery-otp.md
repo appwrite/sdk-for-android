@@ -14,7 +14,7 @@ Account account = new Account(client);
 
 try {
     account.updateRecoveryOTP(
-        "<USER_ID>", // userId
+        "<TOKEN_ID>", // tokenId
         "<SECRET>", // secret
         "password", // password
         new CoroutineCallback<>((result, error) -> {
