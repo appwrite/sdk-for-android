@@ -6,6 +6,7 @@
 * Fixed: `createOAuth2Session` accepts a custom `success` URL and signs in through an OAuth2 token
 * Fixed: `createOAuth2Token` returns to its `success` URL and creates the session instead of throwing
 * Fixed: `createOAuth2Session` and `createOAuth2Token` send the environment set on the client, so users sign in to that environment instead of the parent project
+* Updated: a failed OAuth2 sign-in returns to the app and throws, so a custom `failure` URL is no longer opened
 
 ## 32.0.0
 
