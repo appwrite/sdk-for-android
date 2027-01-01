@@ -6,7 +6,6 @@ import io.appwrite.Service
 import io.appwrite.exceptions.AppwriteException
 import io.appwrite.extensions.classOf
 import io.appwrite.models.*
-import okhttp3.Cookie
 import java.io.File
 
 /**
