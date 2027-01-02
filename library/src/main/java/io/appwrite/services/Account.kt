@@ -2332,7 +2332,7 @@ class Account(client: Client) : Service(client) {
                 error,
             )
         }
-        client.call(
+        client.callSignedOut(
             "POST",
             "/account/sessions/token",
             mapOf(
@@ -2852,7 +2852,7 @@ class Account(client: Client) : Service(client) {
                 error,
             )
         }
-        client.call(
+        client.callSignedOut(
             "POST",
             "/account/sessions/token",
             mapOf(

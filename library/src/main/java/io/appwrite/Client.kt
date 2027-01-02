@@ -576,6 +576,26 @@ class Client @JvmOverloads constructor(
     }
 
     /**
+     * Send the HTTP request without the stored session, as the server refuses to create a session
+     * while one is active. Cookies in the response are kept, so a new session replaces the stored one.
+     */
+    internal suspend fun <T> callSignedOut(
+        method: String,
+        path: String,
+        headers: Map<String, String> = mapOf(),
+        params: Map<String, Any?> = mapOf(),
+        responseType: Class<T>
+    ): T {
+        val signedOut = http.newBuilder().cookieJar(object : CookieJar {
+            override fun loadForRequest(url: HttpUrl): List<Cookie> = emptyList()
+
+            override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) =
+                cookieJar.saveFromResponse(url, cookies)
+        }).build()
+        return awaitResponse(prepareRequest(method, path, headers, params), responseType, http = signedOut)
+    }
+
+    /**
      * Upload a file in chunks
      *
      * @param path
@@ -806,7 +826,8 @@ class Client @JvmOverloads constructor(
     private suspend fun <T> awaitResponse(
         request: Request,
         responseType: Class<T>,
-        converter: ((Any) -> T)? = null
+        converter: ((Any) -> T)? = null,
+        http: OkHttpClient = this.http
     ) = suspendCancellableCoroutine<T> {
         http.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
