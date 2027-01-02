@@ -11,6 +11,7 @@ val client = Client(context)
 val account = Account(client)
 
 account.createOAuth2Session(
+    activity = activity,
     provider = OAuthProvider.AMAZON,
     success = "https://example.com", // (optional)
     failure = "https://example.com", // (optional)

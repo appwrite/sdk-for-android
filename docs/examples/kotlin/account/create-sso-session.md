@@ -10,6 +10,7 @@ val client = Client(context)
 val account = Account(client)
 
 account.createSSOSession(
+    activity = activity,
     providerId = "<PROVIDER_ID>", 
     success = "https://example.com", // (optional)
     failure = "https://example.com", // (optional)
