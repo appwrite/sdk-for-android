@@ -882,4 +882,70 @@ class Teams(client: Client) : Service(client) {
         prefs,
         nestedType = classOf(),
     )
+
+    /**
+     * Require single sign-on for a team, or stop requiring it. While required, members with an email on the team's verified domains can reach the team only on a session from single sign-on. Owners are never required: they can always sign in with any method, so a broken identity provider cannot lock the team out. Requiring it needs a verified domain and an enabled identity provider.
+     *
+     * @param teamId Team ID.
+     * @param required Whether members on the team's verified domains must reach it through single sign-on. Owners are exempt and can always sign in with any method.
+     * @param duration How long a single sign-on session reaches the team, in seconds, before the member has to sign in through single sign-on again. Minimum is 3600 seconds (1 hour), and maximum is 2592000 seconds (30 days). Pass 0 for no limit, which is the default for the teams of a project. An organization always has a limit, 86400 seconds (24 hours) by default. When omitted, the current value is kept.
+     * @return [io.appwrite.models.Team<T>]
+     */
+    @JvmOverloads
+    @Throws(AppwriteException::class)
+    suspend fun <T> updateSSORequired(
+        teamId: String,
+        required: Boolean,
+        duration: Long? = null,
+        nestedType: Class<T>,
+    ): io.appwrite.models.Team<T> {
+        if (teamId.isEmpty()) {
+            throw AppwriteException("Missing required parameter: \"teamId\"")
+        }
+        val apiPath = ("/teams/{teamId}/sso/required"
+            .replace("{teamId}", Client.encodePath(teamId))
+        )
+        val apiParams = mutableMapOf<String, Any?>(
+            "required" to required,
+            "duration" to duration,
+        )
+        val apiHeaders = mutableMapOf<String, String>(
+            "X-Appwrite-Project" to client.config["project"].orEmpty(),
+            "content-type" to "application/json",
+            "accept" to "application/json",
+        )
+        val converter: (Any) -> io.appwrite.models.Team<T> = {
+            @Suppress("UNCHECKED_CAST")
+            io.appwrite.models.Team.from(map = it as Map<String, Any>, nestedType)
+        }
+        return client.call(
+            "PATCH",
+            apiPath,
+            apiHeaders,
+            apiParams,
+            responseType = classOf(),
+            converter,
+        )
+    }
+
+    /**
+     * Require single sign-on for a team, or stop requiring it. While required, members with an email on the team's verified domains can reach the team only on a session from single sign-on. Owners are never required: they can always sign in with any method, so a broken identity provider cannot lock the team out. Requiring it needs a verified domain and an enabled identity provider.
+     *
+     * @param teamId Team ID.
+     * @param required Whether members on the team's verified domains must reach it through single sign-on. Owners are exempt and can always sign in with any method.
+     * @param duration How long a single sign-on session reaches the team, in seconds, before the member has to sign in through single sign-on again. Minimum is 3600 seconds (1 hour), and maximum is 2592000 seconds (30 days). Pass 0 for no limit, which is the default for the teams of a project. An organization always has a limit, 86400 seconds (24 hours) by default. When omitted, the current value is kept.
+     * @return [io.appwrite.models.Team<T>]
+     */
+    @JvmOverloads
+    @Throws(AppwriteException::class)
+    suspend fun updateSSORequired(
+        teamId: String,
+        required: Boolean,
+        duration: Long? = null,
+    ): io.appwrite.models.Team<Map<String, Any>> = updateSSORequired(
+        teamId,
+        required,
+        duration,
+        nestedType = classOf(),
+    )
 }

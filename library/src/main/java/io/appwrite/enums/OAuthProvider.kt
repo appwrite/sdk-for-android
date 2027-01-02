@@ -17,12 +17,16 @@ enum class OAuthProvider(val value: String) {
     AUTHENTIK("authentik"),
     @SerializedName("autodesk")
     AUTODESK("autodesk"),
+    @SerializedName("bird")
+    BIRD("bird"),
     @SerializedName("bitbucket")
     BITBUCKET("bitbucket"),
     @SerializedName("bitly")
     BITLY("bitly"),
     @SerializedName("box")
     BOX("box"),
+    @SerializedName("clerk")
+    CLERK("clerk"),
     @SerializedName("cloudflare")
     CLOUDFLARE("cloudflare"),
     @SerializedName("dailymotion")
@@ -101,6 +105,8 @@ enum class OAuthProvider(val value: String) {
     STRAVA("strava"),
     @SerializedName("stripe")
     STRIPE("stripe"),
+    @SerializedName("supabase")
+    SUPABASE("supabase"),
     @SerializedName("tiktok")
     TIKTOK("tiktok"),
     @SerializedName("tradeshift")
