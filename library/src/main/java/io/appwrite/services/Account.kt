@@ -7,10 +7,8 @@ import io.appwrite.Service
 import io.appwrite.WebAuthComponent
 import io.appwrite.exceptions.AppwriteException
 import io.appwrite.extensions.classOf
+import io.appwrite.extensions.fromJson
 import io.appwrite.models.*
-import okhttp3.Cookie
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.io.File
 
 /**
@@ -2292,6 +2290,12 @@ class Account(client: Client) : Service(client) {
             "state" to state,
             "project" to client.config["project"],
         )
+        client.config["environment"]?.takeIf { it.isNotEmpty() }?.let { apiParams["environment"] = it }
+        // Both flows sign in through a token, so the success URL can be any scheme the app handles
+        val callbackUrl = (apiParams["success"] as? String)?.takeIf { it.isNotEmpty() }
+            ?: "appwrite-callback-${client.config["project"]}://"
+        apiParams["success"] = callbackUrl
+        apiParams["failure"] = callbackUrl
         val apiQuery = mutableListOf<String>()
         apiParams.forEach {
             when (it.value) {
@@ -2309,33 +2313,35 @@ class Account(client: Client) : Service(client) {
             }
         }
 
-        val apiUrl = Uri.parse("${client.endpoint}${apiPath}?${apiQuery.joinToString("&")}")
-        val callbackUrlScheme = "appwrite-callback-${client.config["project"]}"
+        val apiUrl = Uri.parse(
+            "${client.endpoint}${apiPath.replace("/account/sessions/oauth2/", "/account/tokens/oauth2/")}?${apiQuery.joinToString("&")}"
+        )
 
-        WebAuthComponent.authenticate(activity, apiUrl, callbackUrlScheme) {
-            if (it.isFailure) {
-                throw it.exceptionOrNull()!!
-            }
-
-            val resultUrl = it.getOrNull()!!
-            val uri = Uri.parse(resultUrl)
-            val key = uri.getQueryParameter("key")
-            val secret = uri.getQueryParameter("secret")
-            if (key == null || secret == null) {
-                throw AppwriteException("Authentication cookie missing!")
-            }
-            val cookie = Cookie.Builder()
-                .name(key)
-                .value(secret)
-                .domain(Uri.parse(client.endpoint).host!!)
-                .httpOnly()
-                .build()
-
-            client.http.cookieJar.saveFromResponse(
-                client.endpoint.toHttpUrl(),
-                listOf(cookie)
+        val resultUrl = Uri.parse(
+            WebAuthComponent.authenticate(activity, apiUrl, callbackUrl.substringBefore(":"))
+        )
+        val tokenId = resultUrl.getQueryParameter("tokenId")
+        val secret = resultUrl.getQueryParameter("secret")
+        if (tokenId == null || secret == null) {
+            val error = resultUrl.getQueryParameter("error")
+            val parsed = runCatching { error?.fromJson<Map<String, Any?>>() }.getOrNull()
+            throw AppwriteException(
+                parsed?.get("message")?.toString() ?: error ?: "Invalid OAuth2 Response. Token ID and Secret not available.",
+                (parsed?.get("code") as? Number)?.toInt(),
+                parsed?.get("type")?.toString(),
+                error,
             )
         }
+        client.callSignedOut(
+            "POST",
+            "/account/sessions/token",
+            mapOf(
+                "X-Appwrite-Project" to client.config["project"].orEmpty(),
+                "content-type" to "application/json",
+            ),
+            mapOf("tokenId" to tokenId, "secret" to secret),
+            responseType = Any::class.java,
+        )
     }
 
     /**
@@ -2804,6 +2810,12 @@ class Account(client: Client) : Service(client) {
             "state" to state,
             "project" to client.config["project"],
         )
+        client.config["environment"]?.takeIf { it.isNotEmpty() }?.let { apiParams["environment"] = it }
+        // Both flows sign in through a token, so the success URL can be any scheme the app handles
+        val callbackUrl = (apiParams["success"] as? String)?.takeIf { it.isNotEmpty() }
+            ?: "appwrite-callback-${client.config["project"]}://"
+        apiParams["success"] = callbackUrl
+        apiParams["failure"] = callbackUrl
         val apiQuery = mutableListOf<String>()
         apiParams.forEach {
             when (it.value) {
@@ -2821,33 +2833,35 @@ class Account(client: Client) : Service(client) {
             }
         }
 
-        val apiUrl = Uri.parse("${client.endpoint}${apiPath}?${apiQuery.joinToString("&")}")
-        val callbackUrlScheme = "appwrite-callback-${client.config["project"]}"
+        val apiUrl = Uri.parse(
+            "${client.endpoint}${apiPath.replace("/account/sessions/oauth2/", "/account/tokens/oauth2/")}?${apiQuery.joinToString("&")}"
+        )
 
-        WebAuthComponent.authenticate(activity, apiUrl, callbackUrlScheme) {
-            if (it.isFailure) {
-                throw it.exceptionOrNull()!!
-            }
-
-            val resultUrl = it.getOrNull()!!
-            val uri = Uri.parse(resultUrl)
-            val key = uri.getQueryParameter("key")
-            val secret = uri.getQueryParameter("secret")
-            if (key == null || secret == null) {
-                throw AppwriteException("Authentication cookie missing!")
-            }
-            val cookie = Cookie.Builder()
-                .name(key)
-                .value(secret)
-                .domain(Uri.parse(client.endpoint).host!!)
-                .httpOnly()
-                .build()
-
-            client.http.cookieJar.saveFromResponse(
-                client.endpoint.toHttpUrl(),
-                listOf(cookie)
+        val resultUrl = Uri.parse(
+            WebAuthComponent.authenticate(activity, apiUrl, callbackUrl.substringBefore(":"))
+        )
+        val tokenId = resultUrl.getQueryParameter("tokenId")
+        val secret = resultUrl.getQueryParameter("secret")
+        if (tokenId == null || secret == null) {
+            val error = resultUrl.getQueryParameter("error")
+            val parsed = runCatching { error?.fromJson<Map<String, Any?>>() }.getOrNull()
+            throw AppwriteException(
+                parsed?.get("message")?.toString() ?: error ?: "Invalid OAuth2 Response. Token ID and Secret not available.",
+                (parsed?.get("code") as? Number)?.toInt(),
+                parsed?.get("type")?.toString(),
+                error,
             )
         }
+        client.callSignedOut(
+            "POST",
+            "/account/sessions/token",
+            mapOf(
+                "X-Appwrite-Project" to client.config["project"].orEmpty(),
+                "content-type" to "application/json",
+            ),
+            mapOf("tokenId" to tokenId, "secret" to secret),
+            responseType = Any::class.java,
+        )
     }
 
     /**
