@@ -503,4 +503,147 @@ class Avatars(client: Client) : Service(client) {
             responseType = ByteArray::class.java
         )
     }
+
+    /**
+     * Returns the photo of a team: the uploaded photo (see avatars.updateTeamPhoto), else the initials of the team name, else a built-in static placeholder.
+     *
+     * @param teamId Team ID.
+     * @param width Output image width in pixels. Pass an integer between 0 and 2000. Defaults to 256.
+     * @param height Output image height in pixels. Pass an integer between 0 and 2000. Defaults to 256.
+     * @param quality Output image quality between 0 and 100. Defaults to 100.
+     * @param output Output image format. Defaults to 'png'.
+     * @return [ByteArray]
+     */
+    @JvmOverloads
+    @Throws(AppwriteException::class)
+    suspend fun getTeamPhoto(
+        teamId: String,
+        width: Long? = null,
+        height: Long? = null,
+        quality: Long? = null,
+        output: String? = null,
+    ): ByteArray {
+        if (teamId.isEmpty()) {
+            throw AppwriteException("Missing required parameter: \"teamId\"")
+        }
+        val apiPath = ("/avatars/teams/{teamId}/photo"
+            .replace("{teamId}", Client.encodePath(teamId))
+        )
+        val apiParams = mutableMapOf<String, Any?>(
+            "width" to width,
+            "height" to height,
+            "quality" to quality,
+            "output" to output,
+        )
+        val apiHeaders = mutableMapOf<String, String>(
+            "X-Appwrite-Project" to client.config["project"].orEmpty(),
+            "accept" to "image/*",
+        )
+        return client.call(
+            "GET",
+            apiPath,
+            headers = apiHeaders,
+            params = apiParams,
+            responseType = ByteArray::class.java
+        )
+    }
+
+    /**
+     * Update the photo of a team. Updating an already customized photo replaces it. The image must be at most 5MB and is sent in a single request.
+     *
+     * @param teamId Team ID.
+     * @param file Binary image file of at most 5MB. Allowed file types are png, jpg, jpeg, and webp.
+     * @return [io.appwrite.models.Team<T>]
+     */
+    @JvmOverloads
+    @Throws(AppwriteException::class)
+    suspend fun <T> updateTeamPhoto(
+        teamId: String,
+        file: InputFile,
+        nestedType: Class<T>,
+        onProgress: ((UploadProgress) -> Unit)? = null
+    ): io.appwrite.models.Team<T> {
+        if (teamId.isEmpty()) {
+            throw AppwriteException("Missing required parameter: \"teamId\"")
+        }
+        val apiPath = ("/avatars/teams/{teamId}/photo"
+            .replace("{teamId}", Client.encodePath(teamId))
+        )
+        val apiParams = mutableMapOf<String, Any?>(
+            "file" to file,
+        )
+        val apiHeaders = mutableMapOf<String, String>(
+            "X-Appwrite-Project" to client.config["project"].orEmpty(),
+            "content-type" to "multipart/form-data",
+            "accept" to "application/json",
+        )
+        val converter: (Any) -> io.appwrite.models.Team<T> = {
+            @Suppress("UNCHECKED_CAST")
+            io.appwrite.models.Team.from(map = it as Map<String, Any>, nestedType)
+        }
+        val idParamName: String? = null
+        val paramName = "file"
+        return client.chunkedUpload(
+            apiPath,
+            apiHeaders,
+            apiParams,
+            responseType = classOf(),
+            converter,
+            paramName = paramName,
+            idParamName = idParamName,
+            onProgress = onProgress,
+            method = "PUT",
+        )
+    }
+
+    /**
+     * Update the photo of a team. Updating an already customized photo replaces it. The image must be at most 5MB and is sent in a single request.
+     *
+     * @param teamId Team ID.
+     * @param file Binary image file of at most 5MB. Allowed file types are png, jpg, jpeg, and webp.
+     * @return [io.appwrite.models.Team<T>]
+     */
+    @JvmOverloads
+    @Throws(AppwriteException::class)
+    suspend fun updateTeamPhoto(
+        teamId: String,
+        file: InputFile,
+        onProgress: ((UploadProgress) -> Unit)? = null
+    ): io.appwrite.models.Team<Map<String, Any>> = updateTeamPhoto(
+        teamId,
+        file,
+        nestedType = classOf(),
+        onProgress = onProgress
+    )
+
+    /**
+     * Delete the photo of a team and store the built-in static placeholder in its place. The placeholder is the team's photo from then on, so it takes priority over the initials of the team name until a new photo is uploaded with avatars.updateTeamPhoto.
+     *
+     * @param teamId Team ID.
+     * @return [Any]
+     */
+    @Throws(AppwriteException::class)
+    suspend fun deleteTeamPhoto(
+        teamId: String,
+    ): Any {
+        if (teamId.isEmpty()) {
+            throw AppwriteException("Missing required parameter: \"teamId\"")
+        }
+        val apiPath = ("/avatars/teams/{teamId}/photo"
+            .replace("{teamId}", Client.encodePath(teamId))
+        )
+        val apiParams = mutableMapOf<String, Any?>()
+        val apiHeaders = mutableMapOf<String, String>(
+            "X-Appwrite-Project" to client.config["project"].orEmpty(),
+            "content-type" to "application/json",
+            "accept" to "application/json",
+        )
+        return client.call(
+            "DELETE",
+            apiPath,
+            apiHeaders,
+            apiParams,
+            responseType = Any::class.java,
+        )
+    }
 }

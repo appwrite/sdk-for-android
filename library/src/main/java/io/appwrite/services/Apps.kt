@@ -898,4 +898,44 @@ class Apps(client: Client) : Service(client) {
             responseType = Any::class.java,
         )
     }
+
+    /**
+     * Get the installation and authorized-user history of an application you manage. Totals are the latest counts; each period carries the count at its end, and a period with no new sample repeats the one before it.
+     *
+     * @param appId Application unique ID.
+     * @param range Date range.
+     * @return [io.appwrite.models.UsageApp]
+     */
+    @JvmOverloads
+    @Throws(AppwriteException::class)
+    suspend fun getUsage(
+        appId: String,
+        range: io.appwrite.enums.UsageRange? = null,
+    ): io.appwrite.models.UsageApp {
+        if (appId.isEmpty()) {
+            throw AppwriteException("Missing required parameter: \"appId\"")
+        }
+        val apiPath = ("/apps/{appId}/usage"
+            .replace("{appId}", Client.encodePath(appId))
+        )
+        val apiParams = mutableMapOf<String, Any?>(
+            "range" to range,
+        )
+        val apiHeaders = mutableMapOf<String, String>(
+            "X-Appwrite-Project" to client.config["project"].orEmpty(),
+            "accept" to "application/json",
+        )
+        val converter: (Any) -> io.appwrite.models.UsageApp = {
+            @Suppress("UNCHECKED_CAST")
+            io.appwrite.models.UsageApp.from(map = it as Map<String, Any>)
+        }
+        return client.call(
+            "GET",
+            apiPath,
+            apiHeaders,
+            apiParams,
+            responseType = io.appwrite.models.UsageApp::class.java,
+            converter,
+        )
+    }
 }

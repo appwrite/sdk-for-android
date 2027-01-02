@@ -2264,7 +2264,7 @@ class Account(client: Client) : Service(client) {
      * A user is limited to 10 active sessions at a time by default. [Learn more about session limits](https://appwrite.io/docs/authentication-security#limits).
      *
      *
-     * @param provider OAuth2 Provider. Currently, supported providers are: amazon, apple, appwrite, atlassian, auth0, authentik, autodesk, bitbucket, bitly, box, cloudflare, dailymotion, discord, disqus, dropbox, etsy, facebook, figma, fusionauth, github, gitlab, google, huggingface, instagram, kakao, keycloak, kick, line, linear, linkedin, microsoft, naver, netlify, notion, oidc, okta, patreon, paypal, paypalSandbox, podio, railway, reddit, resend, roblox, salesforce, slack, spotify, strava, stripe, tiktok, tradeshift, tradeshiftBox, twitch, vercel, vipps, vippsSandbox, vk, webflow, wordpress, workos, x, yahoo, yammer, yandex, zoho, zoom.
+     * @param provider OAuth2 Provider. Currently, supported providers are: amazon, apple, appwrite, atlassian, auth0, authentik, autodesk, bird, bitbucket, bitly, box, clerk, cloudflare, dailymotion, discord, disqus, dropbox, etsy, facebook, figma, fusionauth, github, gitlab, google, huggingface, instagram, kakao, keycloak, kick, line, linear, linkedin, microsoft, naver, netlify, notion, oidc, okta, patreon, paypal, paypalSandbox, podio, railway, reddit, resend, roblox, salesforce, slack, spotify, strava, stripe, supabase, tiktok, tradeshift, tradeshiftBox, twitch, vercel, vipps, vippsSandbox, vk, webflow, wordpress, workos, x, yahoo, yammer, yandex, zoho, zoom.
      * @param success URL to redirect back to your app after a successful login attempt.  Only URLs from hostnames in your project's platform list are allowed. This requirement helps to prevent an [open redirect](https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html) attack against your project API.
      * @param failure URL to redirect back to your app after a failed login attempt.  Only URLs from hostnames in your project's platform list are allowed. This requirement helps to prevent an [open redirect](https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html) attack against your project API.
      * @param scopes A list of custom OAuth2 scopes. Check each provider internal docs for a list of supported scopes. Maximum of 100 scopes are allowed, each 4096 characters long.
@@ -2381,6 +2381,85 @@ class Account(client: Client) : Service(client) {
             apiParams,
             responseType = io.appwrite.models.Session::class.java,
             converter,
+        )
+    }
+
+    /**
+     * Sign in through one of a team's identity providers, as listed by `listSSOProviders` for the user's email. The user is redirected to the identity provider and back to the success or failure URL, as with an OAuth2 session, and joins the team with the identity provider's roles. In the Console the team is an organization.
+     *
+     * @param providerId ID of the identity provider to sign in through, from `listSSOProviders`.
+     * @param success URL to redirect back to after a successful sign-in.
+     * @param failure URL to redirect back to after a failed sign-in.
+     * @param state An opaque value your app generates and keeps, for example in a cookie. It is returned unchanged as the `state` query parameter on the success and failure URLs, so your app can check that the sign-in it receives is one it started. Printable ASCII only. Max length: 256 chars.
+     */
+    @JvmOverloads
+    @Throws(AppwriteException::class)
+    suspend fun createSSOSession(
+        activity: ComponentActivity,
+        providerId: String,
+        success: String? = null,
+        failure: String? = null,
+        state: String? = null,
+    ) {
+        val apiPath = "/account/sessions/sso"
+        val apiParams = mutableMapOf<String, Any?>(
+            "providerId" to providerId,
+            "success" to success,
+            "failure" to failure,
+            "state" to state,
+            "project" to client.config["project"],
+        )
+        client.config["environment"]?.takeIf { it.isNotEmpty() }?.let { apiParams["environment"] = it }
+        // Both flows sign in through a token, so the success URL can be any scheme the app handles
+        val callbackUrl = (apiParams["success"] as? String)?.takeIf { it.isNotEmpty() }
+            ?: "appwrite-callback-${client.config["project"]}://"
+        apiParams["success"] = callbackUrl
+        apiParams["failure"] = callbackUrl
+        val apiQuery = mutableListOf<String>()
+        apiParams.forEach {
+            when (it.value) {
+                null -> {
+                    return@forEach
+                }
+                is List<*> -> {
+                    (it.value as List<*>).forEach { v ->
+                        apiQuery.add("${Uri.encode(it.key)}[]=${Uri.encode(v.toString())}")
+                    }
+                }
+                else -> {
+                    apiQuery.add("${Uri.encode(it.key)}=${Uri.encode(it.value.toString())}")
+                }
+            }
+        }
+
+        val apiUrl = Uri.parse(
+            "${client.endpoint}${apiPath.replace("/account/sessions/", "/account/tokens/")}?${apiQuery.joinToString("&")}"
+        )
+
+        val resultUrl = Uri.parse(
+            WebAuthComponent.authenticate(activity, apiUrl, callbackUrl.substringBefore(":"))
+        )
+        val tokenId = resultUrl.getQueryParameter("tokenId")
+        val secret = resultUrl.getQueryParameter("secret")
+        if (tokenId == null || secret == null) {
+            val error = resultUrl.getQueryParameter("error")
+            val parsed = runCatching { error?.fromJson<Map<String, Any?>>() }.getOrNull()
+            throw AppwriteException(
+                parsed?.get("message")?.toString() ?: error ?: "Invalid OAuth2 Response. Token ID and Secret not available.",
+                (parsed?.get("code") as? Number)?.toInt(),
+                parsed?.get("type")?.toString(),
+                error,
+            )
+        }
+        client.callSignedOut(
+            "POST",
+            "/account/sessions/token",
+            mapOf(
+                "X-Appwrite-Project" to client.config["project"].orEmpty(),
+                "content-type" to "application/json",
+            ),
+            mapOf("tokenId" to tokenId, "secret" to secret),
+            responseType = Any::class.java,
         )
     }
 
@@ -2784,7 +2863,7 @@ class Account(client: Client) : Service(client) {
      *
      * A user is limited to 10 active sessions at a time by default. [Learn more about session limits](https://appwrite.io/docs/authentication-security#limits).
      *
-     * @param provider OAuth2 Provider. Currently, supported providers are: amazon, apple, appwrite, atlassian, auth0, authentik, autodesk, bitbucket, bitly, box, cloudflare, dailymotion, discord, disqus, dropbox, etsy, facebook, figma, fusionauth, github, gitlab, google, huggingface, instagram, kakao, keycloak, kick, line, linear, linkedin, microsoft, naver, netlify, notion, oidc, okta, patreon, paypal, paypalSandbox, podio, railway, reddit, resend, roblox, salesforce, slack, spotify, strava, stripe, tiktok, tradeshift, tradeshiftBox, twitch, vercel, vipps, vippsSandbox, vk, webflow, wordpress, workos, x, yahoo, yammer, yandex, zoho, zoom.
+     * @param provider OAuth2 Provider. Currently, supported providers are: amazon, apple, appwrite, atlassian, auth0, authentik, autodesk, bird, bitbucket, bitly, box, clerk, cloudflare, dailymotion, discord, disqus, dropbox, etsy, facebook, figma, fusionauth, github, gitlab, google, huggingface, instagram, kakao, keycloak, kick, line, linear, linkedin, microsoft, naver, netlify, notion, oidc, okta, patreon, paypal, paypalSandbox, podio, railway, reddit, resend, roblox, salesforce, slack, spotify, strava, stripe, supabase, tiktok, tradeshift, tradeshiftBox, twitch, vercel, vipps, vippsSandbox, vk, webflow, wordpress, workos, x, yahoo, yammer, yandex, zoho, zoom.
      * @param success URL to redirect back to your app after a successful login attempt.  Only URLs from hostnames in your project's platform list are allowed. This requirement helps to prevent an [open redirect](https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html) attack against your project API.
      * @param failure URL to redirect back to your app after a failed login attempt.  Only URLs from hostnames in your project's platform list are allowed. This requirement helps to prevent an [open redirect](https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html) attack against your project API.
      * @param scopes A list of custom OAuth2 scopes. Check each provider internal docs for a list of supported scopes. Maximum of 100 scopes are allowed, each 4096 characters long.
@@ -2963,6 +3042,85 @@ class Account(client: Client) : Service(client) {
             apiParams,
             responseType = io.appwrite.models.Token::class.java,
             converter,
+        )
+    }
+
+    /**
+     * Sign in through one of a team's identity providers, as listed by `listSSOProviders` for the user's email, from an app that keeps the session itself, such as one rendered on a server. The user is redirected to the identity provider and back to the success URL with the `tokenId` and `secret` query parameters, which you pass to `createSession` to get the session, as with an OAuth2 token. The user joins the team with the identity provider's roles. In the Console the team is an organization.
+     *
+     * @param providerId ID of the identity provider to sign in through, from `listSSOProviders`.
+     * @param success URL to redirect back to after a successful sign-in. The `tokenId` and `secret` query parameters are added to it.
+     * @param failure URL to redirect back to after a failed sign-in.
+     * @param state An opaque value your app generates and keeps, for example in a cookie. It is returned unchanged as the `state` query parameter on the success and failure URLs, so your app can check that the sign-in it receives is one it started. Printable ASCII only. Max length: 256 chars.
+     */
+    @JvmOverloads
+    @Throws(AppwriteException::class)
+    suspend fun createSSOToken(
+        activity: ComponentActivity,
+        providerId: String,
+        success: String? = null,
+        failure: String? = null,
+        state: String? = null,
+    ) {
+        val apiPath = "/account/tokens/sso"
+        val apiParams = mutableMapOf<String, Any?>(
+            "providerId" to providerId,
+            "success" to success,
+            "failure" to failure,
+            "state" to state,
+            "project" to client.config["project"],
+        )
+        client.config["environment"]?.takeIf { it.isNotEmpty() }?.let { apiParams["environment"] = it }
+        // Both flows sign in through a token, so the success URL can be any scheme the app handles
+        val callbackUrl = (apiParams["success"] as? String)?.takeIf { it.isNotEmpty() }
+            ?: "appwrite-callback-${client.config["project"]}://"
+        apiParams["success"] = callbackUrl
+        apiParams["failure"] = callbackUrl
+        val apiQuery = mutableListOf<String>()
+        apiParams.forEach {
+            when (it.value) {
+                null -> {
+                    return@forEach
+                }
+                is List<*> -> {
+                    (it.value as List<*>).forEach { v ->
+                        apiQuery.add("${Uri.encode(it.key)}[]=${Uri.encode(v.toString())}")
+                    }
+                }
+                else -> {
+                    apiQuery.add("${Uri.encode(it.key)}=${Uri.encode(it.value.toString())}")
+                }
+            }
+        }
+
+        val apiUrl = Uri.parse(
+            "${client.endpoint}${apiPath.replace("/account/sessions/", "/account/tokens/")}?${apiQuery.joinToString("&")}"
+        )
+
+        val resultUrl = Uri.parse(
+            WebAuthComponent.authenticate(activity, apiUrl, callbackUrl.substringBefore(":"))
+        )
+        val tokenId = resultUrl.getQueryParameter("tokenId")
+        val secret = resultUrl.getQueryParameter("secret")
+        if (tokenId == null || secret == null) {
+            val error = resultUrl.getQueryParameter("error")
+            val parsed = runCatching { error?.fromJson<Map<String, Any?>>() }.getOrNull()
+            throw AppwriteException(
+                parsed?.get("message")?.toString() ?: error ?: "Invalid OAuth2 Response. Token ID and Secret not available.",
+                (parsed?.get("code") as? Number)?.toInt(),
+                parsed?.get("type")?.toString(),
+                error,
+            )
+        }
+        client.callSignedOut(
+            "POST",
+            "/account/sessions/token",
+            mapOf(
+                "X-Appwrite-Project" to client.config["project"].orEmpty(),
+                "content-type" to "application/json",
+            ),
+            mapOf("tokenId" to tokenId, "secret" to secret),
+            responseType = Any::class.java,
         )
     }
 
@@ -3252,6 +3410,38 @@ class Account(client: Client) : Service(client) {
             apiHeaders,
             apiParams,
             responseType = io.appwrite.models.Token::class.java,
+            converter,
+        )
+    }
+
+    /**
+     * List the identity providers the user can sign in through, from their email: the enabled identity providers of the team that verified the email's domain. Pass the chosen identity provider's ID to `createSSOToken`, or to `createSSOSession` in an app that runs in the browser.
+     *
+     * @param email Email of the person signing in. Its domain picks the organization.
+     * @return [io.appwrite.models.SsoSignInProviderList]
+     */
+    @Throws(AppwriteException::class)
+    suspend fun listSSOProviders(
+        email: String,
+    ): io.appwrite.models.SsoSignInProviderList {
+        val apiPath = "/account/sessions/sso/providers"
+        val apiParams = mutableMapOf<String, Any?>(
+            "email" to email,
+        )
+        val apiHeaders = mutableMapOf<String, String>(
+            "X-Appwrite-Project" to client.config["project"].orEmpty(),
+            "accept" to "application/json",
+        )
+        val converter: (Any) -> io.appwrite.models.SsoSignInProviderList = {
+            @Suppress("UNCHECKED_CAST")
+            io.appwrite.models.SsoSignInProviderList.from(map = it as Map<String, Any>)
+        }
+        return client.call(
+            "GET",
+            apiPath,
+            apiHeaders,
+            apiParams,
+            responseType = io.appwrite.models.SsoSignInProviderList::class.java,
             converter,
         )
     }
